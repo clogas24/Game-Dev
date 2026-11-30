@@ -1,12 +1,14 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace GrowthSpurt
 {
     /// <summary>
     /// Three pips (S / N / B). The current size is highlighted and enlarged; a refused grow flashes all
-    /// pips red and shakes the row. An optional debug line shows weight and the last landing speed.
+    /// pips red and shakes the row. A debug line (weight, last landing speed) is hidden until F1 toggles it.
+    /// The "Q shrink  E grow" line follows the last device used (keyboard or gamepad).
     /// </summary>
     public class SizeHUD : MonoBehaviour
     {
@@ -29,6 +31,13 @@ namespace GrowthSpurt
 
         [Header("Debug")]
         [SerializeField] private TMP_Text debugText;
+        [Tooltip("Debug line visible at start (F1 toggles it).")]
+        [SerializeField] private bool showDebug;
+
+        public bool DebugVisible => showDebug;
+
+        private TMP_Text _hint;      // "Q  shrink   E  grow", found by name on the generated HUD
+        private bool _hintPad;
 
         private float _flash;     // 1 -> 0 after a blocked grow
         private Vector2 _rowHome;
@@ -37,6 +46,16 @@ namespace GrowthSpurt
         {
             if (shifter == null) shifter = FindAnyObjectByType<SizeShifter>();
             if (pipRow != null) _rowHome = pipRow.anchoredPosition;
+            var hint = transform.Find("Hint");
+            if (hint != null) _hint = hint.GetComponent<TMP_Text>();
+            _hintPad = !InputGlyphs.UsingGamepad; // force the first refresh
+            SetDebugVisible(showDebug);
+        }
+
+        public void SetDebugVisible(bool on)
+        {
+            showDebug = on;
+            if (debugText != null) debugText.gameObject.SetActive(on);
         }
 
         private void OnEnable()
@@ -81,7 +100,17 @@ namespace GrowthSpurt
                 pipRow.anchoredPosition = _rowHome + new Vector2(Mathf.Sin(Time.unscaledTime * 70f) * shake, 0f);
             }
 
-            if (debugText != null)
+            var kb = Keyboard.current;
+            if (kb != null && kb.f1Key.wasPressedThisFrame) SetDebugVisible(!showDebug);
+
+            bool pad = InputGlyphs.UsingGamepad;
+            if (_hint != null && pad != _hintPad)
+            {
+                _hintPad = pad;
+                _hint.text = $"{InputGlyphs.Name(GameAction.Shrink)}  shrink        {InputGlyphs.Name(GameAction.Grow)}  grow";
+            }
+
+            if (debugText != null && showDebug)
             {
                 debugText.text =
                     $"{shifter.CurrentSize}  ·  weight {shifter.Weight}  ·  scale {shifter.CurrentScale:0.00}\n" +
