@@ -83,6 +83,23 @@ namespace GrowthSpurt
         public event Action<PlayerSize> OnGrowBlocked;
         /// <summary>(size at landing, downward speed in m/s just before touching down).</summary>
         public event Action<PlayerSize, float> OnLanded;
+        /// <summary>Every CharacterController hit (forwarded so e.g. cracked walls can react to being run into).</summary>
+        public event Action<ControllerColliderHit> OnControllerHit;
+
+        /// <summary>The player in the scene (set while enabled). Interactables use this instead of trigger callbacks.</summary>
+        public static SizeShifter Active { get; private set; }
+
+        /// <summary>Planar speed (m/s) at the end of last frame: the speed before any collision this frame.</summary>
+        public float HorizontalSpeed { get; private set; }
+        /// <summary>World-space capsule radius at the current scale.</summary>
+        public float Radius => _baseRadius * _scale;
+        /// <summary>World-space capsule height at the current scale.</summary>
+        public float Height => _baseHeight * _scale;
+        public CharacterController Controller => _cc;
+        public ThirdPersonController Motor => _tpc;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Active = null; // domain reload is disabled in this project
 
         // ---------- components ----------
         private CharacterController _cc;
@@ -135,6 +152,13 @@ namespace GrowthSpurt
             ApplyBlend(GetProfile(startingSize), GetProfile(startingSize), 1f);
             ApplyGravity();
             _wasGrounded = true;
+        }
+
+        private void OnEnable() => Active = this;
+
+        private void OnDisable()
+        {
+            if (Active == this) Active = null;
         }
 
         private void CaptureBaseRig()
@@ -200,6 +224,23 @@ namespace GrowthSpurt
 
             if (grounded) _airTime = 0f;
             _wasGrounded = grounded;
+
+            Vector3 v = _cc.velocity;
+            HorizontalSpeed = new Vector2(v.x, v.z).magnitude;
+        }
+
+        /// <summary>
+        /// Call after teleporting the player (respawn). Clears airborne/landing state so the teleport isn't
+        /// reported as a hard landing (which would break floors at the checkpoint), and cancels any transition.
+        /// </summary>
+        public void NotifyTeleported()
+        {
+            _wasGrounded = true;
+            _airTime = 0f;
+            _lastAirVerticalSpeed = 0f;
+            IsSlamming = false;
+            HorizontalSpeed = 0f;
+            _nudge = Vector3.zero;
         }
 
         // ---------------------------------------------------------------------
@@ -439,6 +480,8 @@ namespace GrowthSpurt
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
+            OnControllerHit?.Invoke(hit);
+
             Rigidbody body = hit.collider.attachedRigidbody;
             if (body == null || body.isKinematic) return;
             if ((pushLayers.value & (1 << body.gameObject.layer)) == 0) return;

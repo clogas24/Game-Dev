@@ -85,7 +85,14 @@ namespace StarterAssets
         private float _targetRotation = 0.0f;
         private float _rotationVelocity;
         private float _verticalVelocity;
-        private float _terminalVelocity = 53.0f;
+        private float _terminalVelocity = 50.0f; // GS: was 53; max fall speed in m/s (the check in JumpAndGravity now actually caps it)
+        private Vector3 _gsExternalVelocity; // GS: extra velocity from fans/wind, summed each frame and cleared after Move
+
+        // GS: add a velocity (m/s) for this frame only, e.g. wind. Call every frame while it should apply.
+        public void AddExternalVelocity(Vector3 velocity) { _gsExternalVelocity += velocity; } // GS:
+
+        // GS: read/set the vertical velocity (updrafts, launches, zeroing on respawn).
+        public float VerticalVelocity { get => _verticalVelocity; set => _verticalVelocity = value; } // GS:
 
         // timeout deltatime
         private float _jumpTimeoutDelta;
@@ -269,7 +276,9 @@ namespace StarterAssets
 
             // move the player
             _controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) +
-                             new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
+                             new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime +
+                             _gsExternalVelocity * Time.deltaTime); // GS: + external velocity (fans, wind)
+            _gsExternalVelocity = Vector3.zero; // GS: external velocity lasts one frame
 
             // update animator if using character
             if (_hasAnimator)
@@ -304,6 +313,7 @@ namespace StarterAssets
                 {
                     // the square root of H * -2 * G = how much velocity needed to reach desired height
                     _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+                    _jumpTimeoutDelta = JumpTimeout; // GS: don't re-fire next frame while the ground check still overlaps
 
                     // update animator if using character
                     if (_hasAnimator)
@@ -342,10 +352,7 @@ namespace StarterAssets
             }
 
             // apply gravity over time if under terminal (multiply by delta time twice to linearly speed up over time)
-            if (_verticalVelocity < _terminalVelocity)
-            {
-                _verticalVelocity += Gravity * Time.deltaTime;
-            }
+            _verticalVelocity = Mathf.Max(_verticalVelocity + Gravity * Time.deltaTime, -_terminalVelocity); // GS: was "if (_verticalVelocity < _terminalVelocity)", always true when falling, so falls never capped
         }
 
         private static float ClampAngle(float lfAngle, float lfMin, float lfMax)
