@@ -22,9 +22,9 @@ namespace GrowthSpurt.EditorTools
     {
         private const string Root = "Assets/_Project";
         private const string ProfilesDir = Root + "/Data/SizeProfiles";
-        private const string PrefabsDir = Root + "/Prefabs";
-        private const string ScenesDir = Root + "/Scenes";
-        private const string MaterialsDir = Root + "/Art/Materials";
+        internal const string PrefabsDir = Root + "/Prefabs";
+        internal const string ScenesDir = Root + "/Scenes";
+        internal const string MaterialsDir = Root + "/Art/Materials";
         private const string CharactersDir = Root + "/Art/Characters";
 
         public const string PlayerPrefabPath = PrefabsDir + "/GS_Player.prefab";
@@ -33,11 +33,11 @@ namespace GrowthSpurt.EditorTools
 
         private const string StarterTpc = "Assets/Starter Assets/Runtime/ThirdPersonController";
         private const string ArmaturePrefabPath = StarterTpc + "/Prefabs/PlayerArmature.prefab";
-        private const string MainCameraPrefabPath = StarterTpc + "/Prefabs/MainCamera.prefab";
-        private const string FollowCameraPrefabPath = StarterTpc + "/Prefabs/PlayerFollowCamera.prefab";
+        internal const string MainCameraPrefabPath = StarterTpc + "/Prefabs/MainCamera.prefab";
+        internal const string FollowCameraPrefabPath = StarterTpc + "/Prefabs/PlayerFollowCamera.prefab";
         private const string AnimatorControllerPath = StarterTpc + "/Character/Animations/StarterAssetsThirdPerson.controller";
         private const string GridMaterialPath = "Assets/Starter Assets/Sample/Environment/Art/Materials/URP_HDRP_ShaderGraph/ShaderGraphGrid_01_Mat.mat";
-        private const string SkyboxPath = "Assets/Starter Assets/Sample/Environment/Art/Skybox/SkyboxLite.mat";
+        internal const string SkyboxPath = "Assets/Starter Assets/Sample/Environment/Art/Skybox/SkyboxLite.mat";
 
         // =====================================================================
         // Menu items
@@ -70,6 +70,55 @@ namespace GrowthSpurt.EditorTools
         {
             var p = CreateSizeProfiles();
             Selection.objects = p.Cast<Object>().ToArray();
+        }
+
+        // ---------- layers ----------
+
+        public const int PlayerLayer = 8;
+        public const string InteractableLayerName = "Interactable";
+
+        /// <summary>
+        /// Names layer 8 (the Starter Assets player layer, unnamed in this project) "Player", and adds an
+        /// "Interactable" layer used for debris, so the Cinemachine camera (which only collides with Default)
+        /// doesn't bump into flying rubble. Safe to run repeatedly.
+        /// </summary>
+        [MenuItem("Tools/Growth Spurt/Setup Project Layers", priority = 20)]
+        public static void SetupProjectLayers()
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            SerializedProperty layers = tagManager.FindProperty("layers");
+            bool changed = false;
+
+            SerializedProperty player = layers.GetArrayElementAtIndex(PlayerLayer);
+            if (player.stringValue != "Player")
+            {
+                if (!string.IsNullOrEmpty(player.stringValue))
+                    Debug.LogWarning($"[Growth Spurt] Layer {PlayerLayer} was named '{player.stringValue}'; renaming it to 'Player'.");
+                player.stringValue = "Player";
+                changed = true;
+            }
+
+            int interactable = -1;
+            for (int i = 0; i < layers.arraySize; i++)
+                if (layers.GetArrayElementAtIndex(i).stringValue == InteractableLayerName) interactable = i;
+            if (interactable < 0)
+            {
+                for (int i = PlayerLayer + 1; i < layers.arraySize; i++)
+                {
+                    if (!string.IsNullOrEmpty(layers.GetArrayElementAtIndex(i).stringValue)) continue;
+                    layers.GetArrayElementAtIndex(i).stringValue = InteractableLayerName;
+                    interactable = i;
+                    changed = true;
+                    break;
+                }
+            }
+
+            if (changed)
+            {
+                tagManager.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log($"[Growth Spurt] Layers: {PlayerLayer} = Player, {interactable} = {InteractableLayerName}{(changed ? " (updated)" : "")}.");
         }
 
         // Entry point for -executeMethod (batch mode).
@@ -191,6 +240,7 @@ namespace GrowthSpurt.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             GetOrAdd<SizeShiftInput>(root);
+            GetOrAdd<PlayerLevelInput>(root); // Restart (R) -> last checkpoint
 
             // SizeShifter does the pushing (size-aware); keep the Starter Assets pusher off so they don't stack.
             var basicPush = root.GetComponent<BasicRigidBodyPush>();
@@ -360,7 +410,7 @@ namespace GrowthSpurt.EditorTools
         // Materials
         // =====================================================================
 
-        private static Material Mat(string name, Color color)
+        internal static Material Mat(string name, Color color)
         {
             EnsureFolder(MaterialsDir);
             string path = $"{MaterialsDir}/{name}.mat";
@@ -630,7 +680,7 @@ namespace GrowthSpurt.EditorTools
         // Helpers
         // =====================================================================
 
-        private static bool EnsureTmpResources()
+        internal static bool EnsureTmpResources()
         {
             if (Resources.Load<TMP_Settings>("TMP Settings") != null) return true;
             const string msg = "TextMeshPro Essential Resources are not in the project yet.\n\n" +
@@ -640,10 +690,10 @@ namespace GrowthSpurt.EditorTools
             return false;
         }
 
-        private static T GetOrAdd<T>(GameObject go) where T : Component =>
+        internal static T GetOrAdd<T>(GameObject go) where T : Component =>
             go.TryGetComponent(out T c) ? c : go.AddComponent<T>();
 
-        private static RectTransform NewUI(string name, Transform parent)
+        internal static RectTransform NewUI(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.layer = LayerMask.NameToLayer("UI");
@@ -652,7 +702,7 @@ namespace GrowthSpurt.EditorTools
             return rt;
         }
 
-        private static void Stretch(RectTransform rt)
+        internal static void Stretch(RectTransform rt)
         {
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -666,7 +716,7 @@ namespace GrowthSpurt.EditorTools
                 prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
-        private static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
