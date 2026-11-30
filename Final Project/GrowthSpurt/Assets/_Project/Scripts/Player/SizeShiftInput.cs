@@ -19,13 +19,13 @@ namespace GrowthSpurt
         // Called by PlayerInput (Send Messages) for the "Grow" action: E / gamepad right shoulder.
         public void OnGrow(InputValue value)
         {
-            if (value.isPressed) _shifter.TryGrow();
+            if (value.isPressed && !LevelFlow.BlocksGameplayInput) _shifter.TryGrow();
         }
 
         // Called by PlayerInput (Send Messages) for the "Shrink" action: Q / gamepad left shoulder.
         public void OnShrink(InputValue value)
         {
-            if (value.isPressed) _shifter.TryShrink();
+            if (value.isPressed && !LevelFlow.BlocksGameplayInput) _shifter.TryShrink();
         }
     }
 }

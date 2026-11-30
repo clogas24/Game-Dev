@@ -1,3 +1,4 @@
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,22 +6,40 @@ using UnityEngine.UI;
 namespace GrowthSpurt
 {
     /// <summary>
-    /// Level overlay: run timer and section name (debug style), the finale alarm countdown, a quick fade on
-    /// respawn, and the placeholder ESCAPED screen with the total time.
+    /// Level overlay.
+    /// Story: small run timer + section name (top right).
+    /// Time Trial: big run timer (top centre), this run's splits as each section is finished (right), and a split
+    /// pop-up. Both: the finale alarm countdown, and the respawn fade (out, cause text, back in).
     /// </summary>
     public class LevelHUD : MonoBehaviour
     {
+        [Header("Story")]
         [SerializeField] private TMP_Text timerText; // run time + current section
+        [Header("Time Trial")]
+        [SerializeField] private TMP_Text bigTimerText;
+        [SerializeField] private TMP_Text splitsText;
+        [SerializeField] private TMP_Text splitPopup;
+        [Header("Both")]
         [SerializeField] private TMP_Text alarmText;
         [SerializeField] private Image fade;
-        [SerializeField] private CanvasGroup escapedPanel;
-        [SerializeField] private TMP_Text escapedText;
+        [SerializeField] private TMP_Text causeText;
+        [SerializeField, Min(0.05f)] private float fadeInTime = 0.45f;
+        [SerializeField, Min(0f)] private float blackHold = 0.15f;
+        [SerializeField, Min(0.5f)] private float splitPopupTime = 2.5f;
 
         private LevelManager _level;
         private FinaleAlarm _alarm;
         private RunTracker _tracker;
-        private float _fade;
         private string _section = "";
+        private readonly StringBuilder _splits = new StringBuilder();
+
+        private float _fade, _fadeTarget, _fadeSpeed = 4f, _holdUntil;
+        private float _popupUntil;
+
+        /// <summary>True from a respawn request until the screen is clear again.</summary>
+        public bool IsFading => _fade > 0.001f || _fadeTarget > 0f;
+        public float FadeAlpha => _fade;
+        public string CauseShown => causeText != null && causeText.alpha > 0.01f ? causeText.text : "";
 
         private void Start()
         {
@@ -30,41 +49,91 @@ namespace GrowthSpurt
             {
                 _tracker = _level.GetComponent<RunTracker>();
                 _level.OnCheckpoint += HandleCheckpoint;
+                _level.OnRespawnStarting += HandleRespawnStarting;
                 _level.OnRespawn += HandleRespawn;
-                _level.OnComplete += HandleComplete;
                 if (_level.Current != null) HandleCheckpoint(_level.Current);
             }
-            if (escapedPanel != null) escapedPanel.alpha = 0f;
-            if (alarmText != null) alarmText.text = "";
+            if (_tracker != null) _tracker.OnSplit += HandleSplit;
+
+            bool tt = GameSession.IsTimeTrial;
+            if (timerText != null) timerText.gameObject.SetActive(!tt);
+            if (bigTimerText != null) bigTimerText.gameObject.SetActive(tt);
+            if (splitsText != null) { splitsText.gameObject.SetActive(tt); splitsText.text = ""; }
+            if (splitPopup != null) { splitPopup.gameObject.SetActive(tt); splitPopup.alpha = 0f; }
+            if (alarmText != null)
+            {
+                alarmText.text = "";
+                if (tt) alarmText.rectTransform.anchoredPosition += new Vector2(0f, -120f); // below the big timer
+            }
+            if (causeText != null) causeText.alpha = 0f;
         }
 
         private void OnDestroy()
         {
-            if (_level == null) return;
-            _level.OnCheckpoint -= HandleCheckpoint;
-            _level.OnRespawn -= HandleRespawn;
-            _level.OnComplete -= HandleComplete;
+            if (_level != null)
+            {
+                _level.OnCheckpoint -= HandleCheckpoint;
+                _level.OnRespawnStarting -= HandleRespawnStarting;
+                _level.OnRespawn -= HandleRespawn;
+            }
+            if (_tracker != null) _tracker.OnSplit -= HandleSplit;
         }
 
         private void HandleCheckpoint(Checkpoint cp) =>
             _section = cp.section != null ? $"{cp.section.index} · {cp.section.displayName}" : "";
 
-        private void HandleRespawn(RespawnReason reason, Checkpoint cp) => _fade = 1f;
-
-        private void HandleComplete(float time)
+        private void HandleRespawnStarting(RespawnReason reason)
         {
-            if (escapedPanel != null) escapedPanel.alpha = 1f;
-            if (escapedText == null) return;
-            int deaths = 0;
-            if (_tracker != null)
-                foreach (var s in _tracker.Sections) deaths += s.deaths;
-            escapedText.text = $"ESCAPED\n<size=45%>time {FormatTime(time)}   ·   falls {deaths}</size>\n<size=30%>press R to play again</size>";
+            _fadeTarget = 1f;
+            _fadeSpeed = 1f / Mathf.Max(0.05f, _level != null ? _level.RespawnFadeOut : 0.25f);
+            _holdUntil = float.MaxValue; // stay black until the teleport
+            if (causeText != null)
+            {
+                causeText.text = reason switch
+                {
+                    RespawnReason.Fell => "FELL",
+                    RespawnReason.AlarmTimeout => "ALARM RAN OUT",
+                    _ => "BACK TO CHECKPOINT",
+                };
+                causeText.color = reason == RespawnReason.Restart ? new Color(0.85f, 0.9f, 1f) : new Color(1f, 0.35f, 0.3f);
+            }
+        }
+
+        private void HandleRespawn(RespawnReason reason, Checkpoint cp)
+        {
+            _fade = 1f;
+            _fadeTarget = 0f;
+            _fadeSpeed = 1f / fadeInTime;
+            _holdUntil = Time.unscaledTime + blackHold;
+        }
+
+        private void HandleSplit(RunTracker.SectionStats s, float runTime)
+        {
+            if (!GameSession.IsTimeTrial) return;
+            _splits.AppendLine($"<color=#9AA3B5>{s.index}</color>  {s.name}  <b>{FormatTime(runTime)}</b>  <size=80%><color=#9AA3B5>+{FormatTime(s.time)}</color></size>");
+            if (splitsText != null) splitsText.text = _splits.ToString();
+            if (splitPopup != null)
+            {
+                splitPopup.text = $"<size=60%>SECTION {s.index} · {s.name.ToUpperInvariant()}</size>\n{FormatTime(runTime)}";
+                _popupUntil = Time.unscaledTime + splitPopupTime;
+            }
         }
 
         private void Update()
         {
-            if (_level != null && timerText != null)
-                timerText.text = $"{FormatTime(_level.RunTime)}\n<size=70%>{_section}</size>";
+            if (_level != null)
+            {
+                if (timerText != null && timerText.gameObject.activeSelf)
+                    timerText.text = $"{FormatTime(_level.RunTime)}\n<size=70%>{_section}</size>";
+                if (bigTimerText != null && bigTimerText.gameObject.activeSelf)
+                    bigTimerText.text = FormatTime(_level.RunTime);
+            }
+
+            if (splitPopup != null && splitPopup.gameObject.activeSelf)
+            {
+                float left = _popupUntil - Time.unscaledTime;
+                splitPopup.alpha = Mathf.Clamp01(left / 0.5f);
+            }
 
             if (alarmText != null)
             {
@@ -72,7 +141,7 @@ namespace GrowthSpurt
                 {
                     bool urgent = _alarm.TimeLeft < 20f;
                     alarmText.text = $"ALARM  {FormatTime(_alarm.TimeLeft, false)}";
-                    float a = urgent ? 0.6f + 0.4f * Mathf.Sin(Time.time * 10f) : 1f;
+                    float a = urgent ? 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
                     alarmText.color = new Color(1f, 0.2f, 0.15f, a);
                 }
                 else
@@ -81,14 +150,13 @@ namespace GrowthSpurt
                 }
             }
 
-            if (fade != null)
-            {
-                _fade = Mathf.MoveTowards(_fade, 0f, Time.unscaledDeltaTime * 2.5f);
-                fade.color = new Color(0f, 0f, 0f, _fade * 0.85f);
-            }
+            if (Time.unscaledTime >= _holdUntil || _fadeTarget > _fade)
+                _fade = Mathf.MoveTowards(_fade, _fadeTarget, Time.unscaledDeltaTime * _fadeSpeed);
+            if (fade != null) fade.color = new Color(0f, 0f, 0f, _fade);
+            if (causeText != null) causeText.alpha = _fade;
         }
 
-        private static string FormatTime(float t, bool tenths = true)
+        public static string FormatTime(float t, bool tenths = true)
         {
             t = Mathf.Max(0f, t);
             if (!tenths)
@@ -96,8 +164,9 @@ namespace GrowthSpurt
                 int whole = Mathf.CeilToInt(t - 0.0001f);
                 return $"{whole / 60}:{whole % 60:00}";
             }
-            int m = (int)(t / 60f);
-            float s = t - m * 60f;
+            int tenthsTotal = Mathf.FloorToInt(t * 10f);
+            int m = tenthsTotal / 600;
+            float s = (tenthsTotal - m * 600) / 10f;
             return $"{m}:{s:00.0}";
         }
     }

@@ -94,6 +94,8 @@ namespace StarterAssets
         // GS: read/set the vertical velocity (updrafts, launches, zeroing on respawn).
         public float VerticalVelocity { get => _verticalVelocity; set => _verticalVelocity = value; } // GS:
 
+        public void SetCameraYawPitch(float yaw, float pitch) { _cinemachineTargetYaw = yaw; _cinemachineTargetPitch = pitch; } // GS: S3 point the camera on respawn
+
         // timeout deltatime
         private float _jumpTimeoutDelta;
         private float _fallTimeoutDelta;

@@ -230,7 +230,11 @@ namespace GrowthSpurt.EditorTools
 
         // ---------- level HUD ----------
 
-        private static void BuildLevelHud(bool overwrite)
+        /// <summary>
+        /// GS_LevelHUD: Story run timer (top right), Time Trial big timer / splits / split pop-up, alarm countdown,
+        /// and the respawn fade with its cause text. Rebuilt by Tools > Growth Spurt > S3 (it holds no scene data).
+        /// </summary>
+        internal static void BuildLevelHud(bool overwrite)
         {
             if (!overwrite && File.Exists(LevelHudPath)) return;
             var root = new GameObject("GS_LevelHUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
@@ -244,37 +248,41 @@ namespace GrowthSpurt.EditorTools
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
 
+                var timer = Label(root.transform, "RunTimer", new Vector2(1f, 1f), new Vector2(-24f, -20f), new Vector2(520f, 90f),
+                                  30f, TextAlignmentOptions.TopRight, new Color(1f, 1f, 1f, 0.85f));
+                var bigTimer = Label(root.transform, "BigTimer", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(700f, 120f),
+                                     96f, TextAlignmentOptions.Top, Color.white);
+                bigTimer.fontStyle = FontStyles.Bold;
+                bigTimer.outlineWidth = 0.15f;
+                bigTimer.outlineColor = new Color32(10, 12, 18, 255);
+                var splits = Label(root.transform, "Splits", new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(620f, 520f),
+                                   26f, TextAlignmentOptions.TopRight, new Color(1f, 1f, 1f, 0.9f));
+                var popup = Label(root.transform, "SplitPopup", new Vector2(0.5f, 1f), new Vector2(0f, -240f), new Vector2(900f, 140f),
+                                  64f, TextAlignmentOptions.Top, new Color(0.45f, 1f, 0.6f));
+                popup.fontStyle = FontStyles.Bold;
+                var alarm = Label(root.transform, "Alarm", new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(900f, 90f),
+                                  64f, TextAlignmentOptions.Top, new Color(1f, 0.2f, 0.15f));
+                alarm.fontStyle = FontStyles.Bold;
+
                 var fadeRt = GrowthSpurtSetup.NewUI("Fade", root.transform);
                 GrowthSpurtSetup.Stretch(fadeRt);
                 var fade = fadeRt.gameObject.AddComponent<Image>();
                 fade.color = new Color(0f, 0f, 0f, 0f);
                 fade.raycastTarget = false;
+                var cause = Label(fadeRt, "Cause", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400f, 200f),
+                                  110f, TextAlignmentOptions.Center, new Color(1f, 0.35f, 0.3f));
+                cause.fontStyle = FontStyles.Bold;
 
-                var timer = Label(root.transform, "RunTimer", new Vector2(1f, 1f), new Vector2(-24f, -20f), new Vector2(520f, 90f),
-                                  30f, TextAlignmentOptions.TopRight, new Color(1f, 1f, 1f, 0.85f));
-                var alarm = Label(root.transform, "Alarm", new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(900f, 90f),
-                                  64f, TextAlignmentOptions.Top, new Color(1f, 0.2f, 0.15f));
-                alarm.fontStyle = FontStyles.Bold;
-
-                var panelRt = GrowthSpurtSetup.NewUI("Escaped", root.transform);
-                GrowthSpurtSetup.Stretch(panelRt);
-                var panelImg = panelRt.gameObject.AddComponent<Image>();
-                panelImg.color = new Color(0.02f, 0.05f, 0.04f, 0.85f);
-                panelImg.raycastTarget = false;
-                var group = panelRt.gameObject.AddComponent<CanvasGroup>();
-                group.alpha = 0f;
-                group.blocksRaycasts = false;
-                var escapedText = Label(panelRt, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400f, 500f),
-                                        140f, TextAlignmentOptions.Center, new Color(0.45f, 1f, 0.6f));
-                escapedText.fontStyle = FontStyles.Bold;
 
                 var hud = root.AddComponent<LevelHUD>();
                 var so = new SerializedObject(hud);
                 so.FindProperty("timerText").objectReferenceValue = timer;
+                so.FindProperty("bigTimerText").objectReferenceValue = bigTimer;
+                so.FindProperty("splitsText").objectReferenceValue = splits;
+                so.FindProperty("splitPopup").objectReferenceValue = popup;
                 so.FindProperty("alarmText").objectReferenceValue = alarm;
                 so.FindProperty("fade").objectReferenceValue = fade;
-                so.FindProperty("escapedPanel").objectReferenceValue = group;
-                so.FindProperty("escapedText").objectReferenceValue = escapedText;
+                so.FindProperty("causeText").objectReferenceValue = cause;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 PrefabUtility.SaveAsPrefabAsset(root, LevelHudPath);
@@ -282,7 +290,7 @@ namespace GrowthSpurt.EditorTools
             finally { Object.DestroyImmediate(root); }
         }
 
-        private static TextMeshProUGUI Label(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size,
+        internal static TextMeshProUGUI Label(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size,
                                              float fontSize, TextAlignmentOptions align, Color color)
         {
             var rt = GrowthSpurtSetup.NewUI(name, parent);
