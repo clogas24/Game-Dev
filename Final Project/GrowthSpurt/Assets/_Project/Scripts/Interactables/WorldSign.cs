@@ -14,6 +14,13 @@ namespace GrowthSpurt
         public Color color = Color.white;
         [Tooltip("Turn (yaw only) to face the camera every frame.")]
         public bool billboard;
+        [Tooltip("Teaching signs are hidden in Time Trial (prompts and hints are too). Turn off for wayfinding signs (EXIT, LOCKED).")]
+        public bool hideInTimeTrial = true;
+
+        private void Start()
+        {
+            if (hideInTimeTrial && GameSession.IsTimeTrial) gameObject.SetActive(false);
+        }
 
         private TextMeshPro _tmp;
         private Transform _cam;

@@ -154,6 +154,13 @@ namespace GrowthSpurt
             t.localRotation = Quaternion.identity;
             t.localScale = visible ? size : Vector3.one * 0.01f;
             if (material != null && t.TryGetComponent(out Renderer r) && r.sharedMaterial != material) r.sharedMaterial = material;
+            // Paneled wall/floor textures tile in world space instead of stretching over the scaled cube (play mode
+            // only: a generated mesh can't be saved into the scene or prefab).
+            if (Application.isPlaying && visible && t.TryGetComponent(out MeshFilter mf))
+            {
+                var assets = GSAssets.Instance;
+                if (assets != null && assets.IsTiled(material)) mf.sharedMesh = GSBoxMesh.World(t, assets.tileSize);
+            }
             return t;
         }
 
@@ -171,6 +178,8 @@ namespace GrowthSpurt
             t.localRotation = localRot;
             var tmp = t.GetComponent<TextMeshPro>();
             if (tmp == null) tmp = t.gameObject.AddComponent<TextMeshPro>();
+            var assets = GSAssets.Instance;
+            if (assets != null && assets.font != null && tmp.font != assets.font) tmp.font = assets.font;
             tmp.text = text;
             tmp.fontSize = fontSize;
             tmp.alignment = TextAlignmentOptions.Center;

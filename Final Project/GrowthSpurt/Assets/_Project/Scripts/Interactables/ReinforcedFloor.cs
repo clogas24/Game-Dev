@@ -12,6 +12,13 @@ namespace GrowthSpurt
     {
         protected override bool RequiresSlam => true;
 
+        protected override void BreakFX()
+        {
+            base.BreakFX();
+            GameAudio.Play(Sfx.Slam, transform.position, 1f, 0.8f);
+            GSFX.Burst(transform.position, new Color(1f, 0.8f, 0.3f), 30, 9f, 0.08f, Vector3.up * 2f);
+        }
+
         private void Reset() => minImpactSpeed = 12f;
 
         protected override void LayoutDetails(Transform d)

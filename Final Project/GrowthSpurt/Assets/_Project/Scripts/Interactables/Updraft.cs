@@ -43,10 +43,26 @@ namespace GrowthSpurt
 
         public bool PlayerInside { get; private set; }
 
+        private AudioSource _hum;
+        private bool _wasLifting;
+        private float _spin = 1f;
+
         protected override void Awake()
         {
             base.Awake();
             _startOn = isOn;
+        }
+
+        private void Start()
+        {
+            var assets = GSAssets.Instance;
+            if (assets == null) return;
+            _hum = GameAudio.CreateLoop(assets.fanHum, transform, 0.55f, 22f);
+            if (_hum != null)
+            {
+                _hum.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+                if (isOn) _hum.Play();
+            }
         }
 
         public override void Layout()
@@ -102,18 +118,24 @@ namespace GrowthSpurt
 
         private void Update()
         {
-            if (_blades != null && isOn) _blades.Rotate(0f, bladeSpeed * Time.deltaTime, 0f, Space.Self);
+            // Blades spin up while lifting someone (speed per state: off / idle / lifting).
+            _spin = Mathf.MoveTowards(_spin, !isOn ? 0f : _wasLifting ? 1.6f : 1f, Time.deltaTime * 2f);
+            if (_blades != null) _blades.Rotate(0f, bladeSpeed * _spin * Time.deltaTime, 0f, Space.Self);
+            if (_hum != null) _hum.pitch = 0.85f + 0.25f * _spin;
 
             PlayerInside = false;
             var p = SizeShifter.Active;
-            if (!isOn || p == null) return;
+            if (!isOn || p == null) { _wasLifting = false; return; }
 
             Vector3 local = GSVolume.ToLocal(transform, p.transform.position);
-            if (Mathf.Abs(local.x) > footprint.x * 0.5f || Mathf.Abs(local.z) > footprint.y * 0.5f) return;
-            if (local.y < -0.5f || local.y > height + 0.5f) return;
+            if (Mathf.Abs(local.x) > footprint.x * 0.5f || Mathf.Abs(local.z) > footprint.y * 0.5f) { _wasLifting = false; return; }
+            if (local.y < -0.5f || local.y > height + 0.5f) { _wasLifting = false; return; }
             PlayerInside = true;
 
             LiftResponse r = ResponseFor(p.CurrentSize);
+            bool lifting = r.acceleration > 0f && r.targetUpSpeed > 0f;
+            if (lifting && !_wasLifting) GameAudio.Play(Sfx.UpdraftEnter, p.transform.position, p.CurrentSize == PlayerSize.Small ? 1f : 0.6f);
+            _wasLifting = lifting;
             if (r.acceleration <= 0f) return;
             float ceiling = r.maxHeight > 0f ? Mathf.Min(r.maxHeight, height) : height;
             if (local.y > ceiling) return;
@@ -129,6 +151,11 @@ namespace GrowthSpurt
         public void SetOn(bool on)
         {
             isOn = on;
+            if (_hum != null)
+            {
+                if (on && !_hum.isPlaying) _hum.Play();
+                else if (!on) _hum.Stop();
+            }
             if (_particles == null) return;
             if (on) _particles.Play();
             else _particles.Stop();

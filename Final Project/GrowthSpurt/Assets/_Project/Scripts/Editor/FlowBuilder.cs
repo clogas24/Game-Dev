@@ -258,10 +258,10 @@ namespace GrowthSpurt.EditorTools
             v.childForceExpandHeight = false;
             string[] lines =
             {
-                "<color=#9FE8FF>GROWTH LAB · SUBLEVEL 3</color>",
-                "Subject 7 wakes up. The experimental growth serum worked.",
-                "You can change size at will: <b>SMALL</b>, <b>NORMAL</b> or <b>BIG</b>.",
-                "The lab is going into lockdown. Escape before the doors seal.",
+                "<color=#9FE8FF>GROWTH LAB · SUBLEVEL 3 · TEST BAY 7</color>",
+                "Test robot <b>UNIT K-7</b> powers up with an experimental size-shift core.",
+                "It can change size at will: <b>SMALL</b>, <b>NORMAL</b> or <b>BIG</b>.",
+                "The lab is going into lockdown. Get K-7 out before the doors seal.",
             };
             var texts = new List<TMP_Text>();
             for (int i = 0; i < lines.Length; i++)
@@ -363,13 +363,13 @@ namespace GrowthSpurt.EditorTools
             h.childControlWidth = h.childControlHeight = true;
             h.childForceExpandWidth = h.childForceExpandHeight = false;
             var again = GSUI.Button(row, "PlayAgain", "Play Again", 380f, 80f);
-            var tt = GSUI.Button(row, "TimeTrial", "Time Trial", 380f, 80f);
+            var tt = GSUI.Button(row, "Next", "Next Alarm", 380f, 80f); // label set at runtime (Time Trial / Next Alarm / Level Select)
             var menu = GSUI.Button(row, "MainMenu", "Main Menu", 380f, 80f);
 
             GSUI.SetRef(victory, "title", title);
             GSUI.SetRef(victory, "stats", stats);
             GSUI.SetRef(victory, "playAgain", again);
-            GSUI.SetRef(victory, "timeTrial", tt);
+            GSUI.SetRef(victory, "next", tt);
             GSUI.SetRef(victory, "mainMenu", menu);
             GSUI.SetRef(victory, "firstSelected", again);
             return victory;
@@ -400,7 +400,7 @@ namespace GrowthSpurt.EditorTools
 
             BuildBackdrop();
 
-            // ---------- camera (sways slowly side to side) ----------
+            // ---------- camera (sways slowly side to side) + post-processing ----------
             var pivot = new GameObject("CameraPivot").transform;
             pivot.position = new Vector3(0f, 0f, 2f);
             var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
@@ -411,6 +411,8 @@ namespace GrowthSpurt.EditorTools
             var cam = camGo.GetComponent<Camera>();
             cam.fieldOfView = 55f;
             cam.farClipPlane = 200f;
+            FinalPolishBuilder.EnablePost(cam);
+            FinalPolishBuilder.EnsurePostVolume(null);
 
             CreateEventSystem();
 
@@ -418,48 +420,79 @@ namespace GrowthSpurt.EditorTools
             var canvas = GSUI.Canvas("MenuUI", 0);
             var menu = canvas.AddComponent<MainMenu>();
 
-            var title = GSUI.Text(canvas.transform, "Title", "GROWTH SPURT", 132f, TextAlignmentOptions.TopLeft, Color.white);
-            title.fontStyle = FontStyles.Bold;
-            title.outlineWidth = 0.12f;
-            title.outlineColor = new Color32(10, 14, 20, 255);
-            Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(110f, -90f), new Vector2(1400f, 170f));
-            var subtitle = GSUI.Text(canvas.transform, "Subtitle", "Subject 7 has to get out. Size is the only tool.", 36f,
-                                     TextAlignmentOptions.TopLeft, new Color(0.75f, 0.95f, 0.88f));
-            Place(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(116f, -255f), new Vector2(1400f, 60f));
+            // Title treatment: small "GROWTH" over a big glowing gradient "SPURT".
+            var growth = GSUI.Text(canvas.transform, "TitleGrowth", "GROWTH", 92f, TextAlignmentOptions.BottomLeft, Color.white);
+            growth.characterSpacing = 18f;
+            growth.outlineWidth = 0.1f;
+            growth.outlineColor = new Color32(10, 14, 20, 255);
+            Place(growth.rectTransform, new Vector2(0f, 1f), new Vector2(112f, -60f), new Vector2(1400f, 110f));
+            var spurt = GSUI.Text(canvas.transform, "TitleSpurt", "SPURT", 190f, TextAlignmentOptions.TopLeft, Color.white);
+            spurt.enableVertexGradient = true;
+            spurt.colorGradient = new VertexGradient(new Color(0.55f, 1f, 0.85f), new Color(0.45f, 0.95f, 1f),
+                                                     new Color(0.2f, 0.75f, 0.55f), new Color(0.15f, 0.6f, 0.85f));
+            var glow = FinalPolishBuilder.TitleGlowMaterial();
+            if (glow != null) spurt.fontSharedMaterial = glow;
+            Place(spurt.rectTransform, new Vector2(0f, 1f), new Vector2(104f, -150f), new Vector2(1400f, 210f));
+            var subtitle = GSUI.Text(canvas.transform, "Subtitle", "Unit K-7 has to get out. Size is the only tool.", 34f,
+                                     TextAlignmentOptions.TopLeft, new Color(0.78f, 0.95f, 0.9f));
+            Place(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(116f, -360f), new Vector2(1400f, 60f));
 
             var main = GrowthSpurtSetup.NewUI("Main", canvas.transform);
-            Place(main, new Vector2(0f, 0.5f), new Vector2(110f, -110f), new Vector2(520f, 520f));
+            Place(main, new Vector2(0f, 0.5f), new Vector2(110f, -170f), new Vector2(520f, 470f));
             var group = main.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
             var mainPanel = main.gameObject.AddComponent<UIPanel>();
             var v = main.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.spacing = 18f;
+            v.spacing = 16f;
             v.childAlignment = TextAnchor.UpperLeft;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true;
             v.childForceExpandHeight = false;
-            var story = GSUI.Button(main, "StoryMode", "Story Mode", -1f, 78f, 38f);
-            var timeTrial = GSUI.Button(main, "TimeTrial", "Time Trial", -1f, 78f, 38f);
-            var settingsButton = GSUI.Button(main, "Settings", "Settings", -1f, 78f, 38f);
-            var creditsButton = GSUI.Button(main, "Credits", "Credits", -1f, 78f, 38f);
-            var quit = GSUI.Button(main, "Quit", "Quit", -1f, 78f, 38f);
+            var story = GSUI.Button(main, "StoryMode", "Story Mode", -1f, 76f, 36f);
+            var timeTrial = GSUI.Button(main, "TimeTrial", "Time Trial", -1f, 76f, 36f);
+            var settingsButton = GSUI.Button(main, "Settings", "Settings", -1f, 76f, 36f);
+            var creditsButton = GSUI.Button(main, "Credits", "Credits", -1f, 76f, 36f);
+            var quit = GSUI.Button(main, "Quit", "Quit", -1f, 76f, 36f);
             GSUI.SetRef(mainPanel, "firstSelected", story);
 
             var footer = GSUI.Text(canvas.transform, "Controls", "Arrows / Left Stick: choose     Enter / A: select     Esc / B: back",
-                                   24f, TextAlignmentOptions.BottomLeft, GSUI.MutedText);
-            Place(footer.rectTransform, new Vector2(0f, 0f), new Vector2(110f, 50f), new Vector2(1400f, 40f));
+                                   22f, TextAlignmentOptions.BottomLeft, GSUI.MutedText);
+            Place(footer.rectTransform, new Vector2(0f, 0f), new Vector2(110f, 44f), new Vector2(1400f, 40f));
 
             var settings = BuildSettingsPanel(canvas.transform);
 
+            // Credits: scrollable (keys / stick / wheel) list read from Data/Credits.txt.
             var creditsPanel = GSUI.Panel<UIPanel>(canvas.transform, "Credits", GSUI.DimColor);
-            var box = GSUI.Box(creditsPanel.transform, "Box", new Vector2(1000f, 800f), 20f, 48);
-            GSUI.Text(box, "Title", "CREDITS", 56f, TextAlignmentOptions.Center, GSUI.TextColor, 84f).fontStyle = FontStyles.Bold;
-            var body = GSUI.Text(box, "Body", "", 32f, TextAlignmentOptions.Top, GSUI.TextColor, 500f);
-            body.enableAutoSizing = true;
-            body.fontSizeMin = 18f;
-            body.fontSizeMax = 32f;
-            var creditsBack = GSUI.Button(box, "Back", "Back", -1f, 72f);
+            var box = GSUI.Box(creditsPanel.transform, "Box", new Vector2(1100f, 860f), 16f, 44);
+            GSUI.Text(box, "Title", "CREDITS", 56f, TextAlignmentOptions.Center, GSUI.TextColor, 80f).fontStyle = FontStyles.Bold;
+            var scrollRt = GrowthSpurtSetup.NewUI("Scroll", box);
+            GSUI.Size(scrollRt.gameObject, -1f, 560f);
+            var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+            var viewport = GSUI.Stretch("Viewport", scrollRt);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = GrowthSpurtSetup.NewUI("Content", viewport);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            var cv = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            cv.childControlWidth = cv.childControlHeight = true;
+            cv.childForceExpandWidth = true;
+            cv.childForceExpandHeight = false;
+            cv.padding = new RectOffset(10, 10, 0, 20);
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var body = GSUI.Text(content, "Body", "", 27f, TextAlignmentOptions.Top, GSUI.TextColor);
+            body.lineSpacing = 8f;
+            scroll.viewport = viewport;
+            scroll.content = content;
+            var scrollHint = GSUI.Text(box, "ScrollHint", "Up / Down or mouse wheel to scroll", 22f, TextAlignmentOptions.Center, GSUI.MutedText, 34f);
+            var creditsBack = GSUI.Button(box, "Back", "Back", -1f, 70f);
             GSUI.SetRef(creditsPanel, "firstSelected", creditsBack);
+            var scroller = creditsPanel.gameObject.AddComponent<CreditsScroller>();
+            GSUI.SetRef(scroller, "scroll", scroll);
 
             GSUI.SetRef(menu, "mainPanel", mainPanel);
             GSUI.SetRef(menu, "settings", settings);
@@ -473,6 +506,7 @@ namespace GrowthSpurt.EditorTools
             GSUI.SetRef(menu, "quit", quit);
             GSUI.SetRef(menu, "creditsBack", creditsBack);
             GSUI.SetRef(menu, "cameraPivot", pivot);
+            AlarmLevelsBuilder.BuildLevelSelect(menu); // S5: Time Trial level select (Alarm 1-3)
 
             EditorSceneManager.SaveScene(scene, MainMenuScenePath);
             Debug.Log($"[Growth Spurt] Built {MainMenuScenePath}.");
@@ -503,16 +537,25 @@ namespace GrowthSpurt.EditorTools
             Cube(root, "TankBase", new Vector3(7f, 0.15f, 7.5f), new Vector3(3.6f, 0.3f, 3.6f), GSMaterials.Trim);
             Cube(root, "TankLid", new Vector3(7f, 5.1f, 7.5f), new Vector3(3.4f, 0.3f, 3.4f), GSMaterials.Trim);
 
-            // Small / Normal / Big silhouettes (0.72 m, 1.8 m, ~4 m tall)
-            float[] heights = { 0.72f, 1.8f, 4f };
-            float[] xs = { 1.2f, 2.4f, 4.4f };
-            for (int i = 0; i < 3; i++)
-            {
-                float h = heights[i];
-                var c = Prim(root, PrimitiveType.Capsule, $"Silhouette_{(PlayerSize)i}", new Vector3(xs[i], h * 0.5f, 2.5f),
-                             new Vector3(h * 0.3f, h * 0.5f, h * 0.3f), GSMaterials.Platform);
-                Object.DestroyImmediate(c.GetComponent<Collider>());
-            }
+            // Unit K-7 on a pedestal, cycling Small -> Normal -> Big (MenuRobot), lit by a key light.
+            Cube(root, "Pedestal", new Vector3(2.6f, 0.1f, 2.2f), new Vector3(3.2f, 0.2f, 3.2f), GSMaterials.Trim);
+            Cube(root, "PedestalRing", new Vector3(2.6f, 0.205f, 2.2f), new Vector3(2.8f, 0.01f, 2.8f), GSMaterials.Light).GetComponent<Collider>().enabled = false;
+            var robot = FinalPolishBuilder.CreateMenuRobot(root, new Vector3(2.6f, 0.2f, 2.2f), 205f);
+            if (robot == null) Debug.LogWarning("[Growth Spurt] GS_Player prefab missing: the menu has no robot.");
+            var key = new GameObject("RobotKeyLight").AddComponent<Light>();
+            key.transform.SetParent(root, false);
+            key.transform.localPosition = new Vector3(-0.5f, 6f, -2f);
+            key.transform.LookAt(new Vector3(2.6f, 1.5f, 2.2f));
+            key.type = LightType.Spot;
+            key.spotAngle = 50f;
+            key.range = 14f;
+            key.intensity = 25f;
+            key.color = new Color(0.9f, 0.95f, 1f);
+
+            // emissive light strip low on the back wall (kept clear of the title over the upper left)
+            Cube(root, "StripBack", new Vector3(6f, 1.6f, 11.45f), new Vector3(15f, 0.12f, 0.06f), FinalPolishBuilder.StripMaterial).GetComponent<Collider>().enabled = false;
+            // a wall monitor with status text, right of the tank (clear of the menu text)
+            FinalPolishBuilder.Monitor(root, new Vector3(10.5f, 3.4f, 11.45f), 180f, "TEST BAY 7\n<size=60%>UNIT K-7: <color=#FF5A4A>ACTIVE</color></size>");
 
             Cube(root, "CrateSmall", new Vector3(-6.5f, 0.5f, 6f), Vector3.one, GSMaterials.CrateLight);
             Cube(root, "CrateHeavy", new Vector3(-8.5f, 0.8f, 8f), Vector3.one * 1.6f, GSMaterials.CrateHeavy);
@@ -529,6 +572,8 @@ namespace GrowthSpurt.EditorTools
                 foreach (var comp in fan.GetComponentsInChildren<Component>(true))
                     if (comp != null) PrefabUtility.RecordPrefabInstancePropertyModifications(comp);
             }
+
+            FinalPolishBuilder.BakeWorldUVs(root, FinalPolishBuilder.MenuMeshesPath);
 
             var light = new GameObject("TankGlow").AddComponent<Light>();
             light.transform.SetParent(root, false);
@@ -756,13 +801,14 @@ namespace GrowthSpurt.EditorTools
         // 6. Build settings
         // =====================================================================
 
+        /// <summary>Build Settings = MainMenu, L01_Escape, then the Time Trial alarm levels (only scenes that exist).</summary>
         public static void SetBuildOrder()
         {
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != MainMenuScenePath && s.path != Level01Builder.ScenePath).ToList();
             var ordered = new List<EditorBuildSettingsScene>();
-            if (File.Exists(MainMenuScenePath)) ordered.Add(new EditorBuildSettingsScene(MainMenuScenePath, true));
-            if (File.Exists(Level01Builder.ScenePath)) ordered.Add(new EditorBuildSettingsScene(Level01Builder.ScenePath, true));
-            ordered.AddRange(scenes);
+            var paths = new List<string> { MainMenuScenePath, Level01Builder.ScenePath };
+            paths.AddRange(AlarmLevelsBuilder.ScenePaths);
+            foreach (var path in paths)
+                if (File.Exists(path)) ordered.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = ordered.ToArray();
             Debug.Log("[Growth Spurt] Build Settings: " + string.Join(", ", ordered.Select(s => Path.GetFileNameWithoutExtension(s.path))));
         }

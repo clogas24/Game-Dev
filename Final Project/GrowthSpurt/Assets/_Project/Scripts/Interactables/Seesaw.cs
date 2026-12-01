@@ -131,6 +131,7 @@ namespace GrowthSpurt
             Vector3 end = launchTarget.position;
             Quaternion endRot = launchTarget.rotation;
             if (crate != null) crate.Body.isKinematic = true;
+            GameAudio.Play(Sfx.SeesawThunk, transform.position);
 
             float t = 0f;
             while (t < 1f)
@@ -151,7 +152,12 @@ namespace GrowthSpurt
                 yield return null;
             }
             // Lands exactly on the target and stays (kinematic) so it's a reliable step.
-            if (crate != null) crate.transform.SetPositionAndRotation(end, endRot);
+            if (crate != null)
+            {
+                crate.transform.SetPositionAndRotation(end, endRot);
+                GameAudio.Play(Sfx.CrateLand, end);
+                GSFX.Ring(end - Vector3.up * 0.45f, new Color(0.8f, 0.78f, 0.72f, 0.8f), 16, 3f, 0.35f);
+            }
             _routine = null;
         }
 

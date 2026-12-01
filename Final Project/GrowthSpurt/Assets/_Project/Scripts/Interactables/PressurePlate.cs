@@ -137,6 +137,8 @@ namespace GrowthSpurt
         {
             if (IsActive == active) return;
             IsActive = active;
+            if (Time.timeSinceLevelLoad > 0.5f)
+                GameAudio.Play(active ? Sfx.PlatePress : Sfx.PlateRelease, transform.position);
             Changed?.Invoke(this, active);
             if (active) OnActivated.Invoke();
             else OnDeactivated.Invoke();

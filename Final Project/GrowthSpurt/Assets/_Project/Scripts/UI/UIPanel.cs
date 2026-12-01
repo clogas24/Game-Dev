@@ -25,6 +25,9 @@ namespace GrowthSpurt
         protected virtual void Awake()
         {
             if (!IsOpen) SetVisible(false);
+            // hover / keyboard-select sounds on every control in the panel
+            foreach (var s in GetComponentsInChildren<Selectable>(true))
+                if (s.GetComponent<UISound>() == null) s.gameObject.AddComponent<UISound>();
         }
 
         public virtual void Show()
@@ -108,6 +111,7 @@ namespace GrowthSpurt
         {
             if (b == null) return;
             b.onClick.RemoveAllListeners();
+            b.onClick.AddListener(() => GameAudio.PlayUI(Sfx.UIClick));
             b.onClick.AddListener(action);
         }
     }

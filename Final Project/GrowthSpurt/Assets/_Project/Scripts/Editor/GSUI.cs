@@ -15,7 +15,24 @@ namespace GrowthSpurt.EditorTools
         public static readonly Color MutedText = new Color(0.65f, 0.7f, 0.78f, 1f);
 
         private static Sprite _ui, _bg, _knob, _check;
-        private static Sprite UISprite => _ui != null ? _ui : _ui = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        public const string FontPath = "Assets/_Project/Resources/Fonts/GS_Future SDF.asset";
+        public const string FontNarrowPath = "Assets/_Project/Resources/Fonts/GS_FutureNarrow SDF.asset";
+        public const string ButtonSpritePath = "Assets/_Project/Art/UI/UI_Button.png";
+
+        /// <summary>The game's font (Kenney Future, CC0) once S4 has baked it; null before (TMP default is used).</summary>
+        public static TMP_FontAsset Font => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+        public static TMP_FontAsset FontNarrow => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontNarrowPath) ?? Font;
+
+        // Rounded 9-slice sprite from S4 (Art/UI/UI_Button.png); falls back to Unity's built-in UI sprite.
+        private static Sprite UISprite
+        {
+            get
+            {
+                var s = AssetDatabase.LoadAssetAtPath<Sprite>(ButtonSpritePath);
+                if (s != null) return s;
+                return _ui != null ? _ui : _ui = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            }
+        }
         private static Sprite Background => _bg != null ? _bg : _bg = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
         private static Sprite Knob => _knob != null ? _knob : _knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
         private static Sprite Checkmark => _check != null ? _check : _check = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
@@ -128,6 +145,7 @@ namespace GrowthSpurt.EditorTools
         {
             var rt = GrowthSpurtSetup.NewUI(name, parent);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            if (Font != null) t.font = Font;
             t.text = text;
             t.fontSize = fontSize;
             t.alignment = align;

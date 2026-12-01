@@ -81,10 +81,20 @@ namespace GrowthSpurt
             }
             GSDebris.Spawn(_debris, transform.TransformPoint(new Vector3(0f, -thickness * 0.5f, 0f)), transform.rotation,
                            new Vector3(size.x, thickness, size.y), DebrisMaterial, debrisPerSide, 1, debrisPerSide, push, debrisLifetime);
+            BreakFX();
             OnBroken.Invoke();
         }
 
         protected virtual Material DebrisMaterial => slabMaterial;
+
+        /// <summary>Sound and particles when it breaks.</summary>
+        protected virtual void BreakFX()
+        {
+            Vector3 c = transform.position;
+            GameAudio.Play(Sfx.FloorSmash, c);
+            GSFX.Burst(c, new Color(0.85f, 0.6f, 0.35f), 40, 6f, 0.14f, Vector3.down * 2f, Mathf.Min(size.x, size.y) * 0.4f);
+            GSFX.Ring(c + Vector3.up * 0.2f, new Color(0.8f, 0.78f, 0.72f, 0.8f), 30, 5f, 0.6f);
+        }
 
         public virtual void ResetState()
         {

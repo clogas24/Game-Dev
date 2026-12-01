@@ -60,6 +60,13 @@ namespace GrowthSpurt
             }
         }
 
+        protected override void BreakFX()
+        {
+            Vector3 c = transform.position;
+            GameAudio.Play(Sfx.GlassShatter, c);
+            GSFX.Burst(c, new Color(0.7f, 0.92f, 1f, 0.9f), 70, 5f, 0.1f, Vector3.down * 1.5f, Mathf.Min(size.x, size.y) * 0.45f);
+        }
+
         public override void ResetState()
         {
             base.ResetState();

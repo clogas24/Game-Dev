@@ -42,6 +42,8 @@ namespace GrowthSpurt
         public float Open01 => _open01;
 
         private float _open01;
+        private bool _wantOpen;
+        private int _lastTick = -1;
         private Transform _panel;
         private Collider _panelCollider;
         private Renderer _lightFront, _lightBack;
@@ -75,13 +77,20 @@ namespace GrowthSpurt
             SetBar(0f);
         }
 
+        // Eased (smoothstep) so the panel accelerates and settles instead of sliding linearly.
         private Vector3 PanelCenter() =>
-            new Vector3(openingCenterX, Mathf.Min(openingHeight, wallHeight) * (0.5f + _open01), 0f);
+            new Vector3(openingCenterX, Mathf.Min(openingHeight, wallHeight) * (0.5f + Mathf.SmoothStep(0f, 1f, _open01)), 0f);
 
         private void Update()
         {
             bool want = !locked && plates.Count > 0 && AllPlatesActive();
             if (!want && _open01 > 0f && DoorwayOccupied()) want = true; // never close on someone
+            if (want != _wantOpen)
+            {
+                _wantOpen = want;
+                if (Time.timeSinceLevelLoad > 0.5f)
+                    GameAudio.Play(want ? Sfx.DoorOpen : Sfx.DoorClose, transform.TransformPoint(new Vector3(openingCenterX, 1.5f, 0f)));
+            }
 
             float speed = want ? 1f / openTime : 1f / closeTime;
             _open01 = Mathf.MoveTowards(_open01, want ? 1f : 0f, speed * Time.deltaTime);
@@ -113,9 +122,20 @@ namespace GrowthSpurt
                 c = on ? new Color(1f, 0.55f, 0.1f) : new Color(0.35f, 0.1f, 0.05f);
                 glow = on ? 2f : 0.2f;
                 SetBar(countdown);
+                // tick every half second, every quarter second near the end
+                float left = 0f;
+                foreach (var p in plates)
+                    if (p != null && p.IsCountingDown) left = Mathf.Max(left, p.CountdownRemaining01 * p.releaseDelay);
+                int tick = left < 1.5f ? Mathf.FloorToInt(left * 4f) : Mathf.FloorToInt(left * 2f) + 100;
+                if (tick != _lastTick)
+                {
+                    _lastTick = tick;
+                    GameAudio.Play(Sfx.Tick, transform.TransformPoint(new Vector3(openingCenterX, 3f, 0f)), left < 1.5f ? 1f : 0.7f, left < 1.5f ? 1.25f : 1f);
+                }
             }
             else
             {
+                _lastTick = -1;
                 bool open = _open01 > 0.5f;
                 c = open ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.18f, 0.15f);
                 glow = 1.2f;
@@ -155,6 +175,7 @@ namespace GrowthSpurt
         public void ResetState()
         {
             _open01 = 0f;
+            _wantOpen = false;
             if (_panel != null) _panel.localPosition = PanelCenter();
             SetBar(0f);
         }
