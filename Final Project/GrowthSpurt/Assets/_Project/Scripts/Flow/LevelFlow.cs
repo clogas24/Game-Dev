@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace GrowthSpurt
 {
     /// <summary>
-    /// The level's game modes: Intro card (Story only) -> Playing -> Paused / Settings -> Victory.
+    /// The level's states: Intro card (Story only) -> Playing -> Paused / Settings -> Victory.
     /// Owns time scale and the cursor: time stops while the intro or the pause menu is up, and the cursor is
     /// free in menus and locked while playing. One per level scene (on the GS_GameUI prefab).
     /// </summary>
@@ -29,8 +29,8 @@ namespace GrowthSpurt
         [SerializeField] private VictoryScreen victory;
         [SerializeField] private ScreenMessage prompt;
         [SerializeField] private ScreenMessage hint;
-        [Tooltip("Pause before the victory screen appears (unscaled seconds).")]
-        [SerializeField, Min(0f)] private float victoryDelay = 0.8f;
+        [Tooltip("Celebration time before the victory screen appears (unscaled seconds).")]
+        [SerializeField, Min(0f)] private float victoryDelay = 1.6f;
 
         public State CurrentState { get; private set; } = State.Playing;
         public GameMode Mode => GameSession.Mode;
@@ -49,6 +49,7 @@ namespace GrowthSpurt
         private void Awake()
         {
             Instance = this;
+            GameSession.SyncWithScene(gameObject.scene.name); // alarm levels are Time Trial, L01 is Story
             Time.timeScale = 1f;
             AudioListener.pause = false;
         }
@@ -78,6 +79,7 @@ namespace GrowthSpurt
             GameSettings.ApplyAll();
             ApplyLookSettings();
             GameSettings.Changed += ApplyLookSettings;
+            GameAudio.PlayMusic(GameSession.IsTimeTrial ? MusicTrack.Finale : MusicTrack.Level); // alarm levels: alarm music throughout
 
             if (GameSession.ConsumeIntro() && intro != null)
             {
@@ -183,7 +185,18 @@ namespace GrowthSpurt
 
         private IEnumerator ShowVictory(float time)
         {
-            yield return new WaitForSecondsRealtime(victoryDelay);
+            // Celebration: music out, jingle, flash, confetti around the robot.
+            GameAudio.StopMusic(0.6f);
+            GameAudio.Play2D(Sfx.Victory);
+            FindAnyObjectByType<LevelHUD>()?.Flash(new Color(1f, 1f, 1f, 0.75f), 0.6f);
+            if (_player != null)
+            {
+                GSFX.Confetti(_player.transform.position, 140, 3.5f);
+                GSFX.Glow(_player.transform.position + Vector3.up, new Color(0.45f, 1f, 0.65f), 40, 1.5f, 3f, 0.2f);
+            }
+            yield return new WaitForSecondsRealtime(victoryDelay * 0.5f);
+            if (_player != null) GSFX.Confetti(_player.transform.position + Vector3.up * 2f, 80, 4f);
+            yield return new WaitForSecondsRealtime(victoryDelay * 0.5f);
             SetCursorFree(true);
             var tracker = RunTracker.Instance;
             if (victory != null)

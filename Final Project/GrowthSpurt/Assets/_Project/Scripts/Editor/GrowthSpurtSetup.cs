@@ -242,6 +242,28 @@ namespace GrowthSpurt.EditorTools
             GetOrAdd<SizeShiftInput>(root);
             GetOrAdd<PlayerLevelInput>(root); // Restart (R) -> last checkpoint
 
+            // S4: our own size-pitched footsteps/landings through the mixer (PlayerAudio receives the same animation
+            // events). ThirdPersonController stays unedited: its volume is 0 and its footstep list is empty. Its
+            // LandingAudioClip stays assigned because its OnLand has no null check.
+            GetOrAdd<PlayerAudio>(root);
+            var juice = GetOrAdd<PlayerJuice>(root);
+            var impulse = GetOrAdd<Unity.Cinemachine.CinemachineImpulseSource>(root);
+            impulse.ImpulseDefinition.ImpulseChannel = 1;
+            impulse.ImpulseDefinition.ImpulseShape = Unity.Cinemachine.CinemachineImpulseDefinition.ImpulseShapes.Bump;
+            impulse.ImpulseDefinition.ImpulseType = Unity.Cinemachine.CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+            impulse.ImpulseDefinition.ImpulseDuration = 0.3f;
+            impulse.DefaultVelocity = Vector3.down;
+            var jso = new SerializedObject(juice);
+            jso.FindProperty("visualRoot").objectReferenceValue = root.transform.Find("Skeleton");
+            jso.FindProperty("impulse").objectReferenceValue = impulse;
+            jso.ApplyModifiedPropertiesWithoutUndo();
+            var tpc = root.GetComponent<ThirdPersonController>();
+            if (tpc != null)
+            {
+                tpc.FootstepAudioVolume = 0f;
+                tpc.FootstepAudioClips = new AudioClip[0];
+            }
+
             // SizeShifter does the pushing (size-aware); keep the Starter Assets pusher off so they don't stack.
             var basicPush = root.GetComponent<BasicRigidBodyPush>();
             if (basicPush != null) basicPush.canPush = false;

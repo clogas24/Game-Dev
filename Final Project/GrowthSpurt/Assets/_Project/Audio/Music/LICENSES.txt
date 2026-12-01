@@ -1,0 +1,15 @@
+Music (all CC0 1.0 Universal, public domain dedication: https://creativecommons.org/publicdomain/zero/1.0/)
+
+menu_loading_screen_loop.wav
+  "Loading Screen Loop" (remaster, file b423b42.wav) by HaelDB
+  https://opengameart.org/content/loading-screen-loop   License: CC0
+
+level_net_infiltration_loop.mp3
+  "Net Infiltration" (loop version) by vitalezzz
+  https://opengameart.org/content/net-infiltration      License: CC0
+
+finale_brute_force_loop.mp3
+  "Brute Force" (loop version) by vitalezzz
+  https://opengameart.org/content/brute-force           License: CC0
+
+Licenses checked on each page on 2026-11-30.

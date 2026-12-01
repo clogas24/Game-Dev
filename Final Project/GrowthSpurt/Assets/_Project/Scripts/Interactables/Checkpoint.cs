@@ -50,7 +50,25 @@ namespace GrowthSpurt
         public void MarkActivated()
         {
             IsActivated = true;
+            _pulse = 1f;
             Paint();
+            if (Application.isPlaying && Time.timeSinceLevelLoad > 1f)
+            {
+                GameAudio.Play2D(Sfx.Checkpoint, 0.8f);
+                GSFX.Glow(transform.position + Vector3.up * 0.3f, new Color(0.35f, 1f, 0.55f), 36, 1.2f, 3.5f, 0.16f);
+            }
+        }
+
+        private float _pulse;
+
+        // Activation glow: the pad and beacon flare up, then settle to the "active" look.
+        private void LateUpdate()
+        {
+            if (_pulse <= 0f) return;
+            _pulse = Mathf.Max(0f, _pulse - Time.deltaTime / 1.2f);
+            Color c = new Color(0.3f, 1f, 0.5f);
+            GSTint.Set(_pad, c, 0.5f + 4f * _pulse);
+            GSTint.Set(_light, c, 1.5f + 6f * _pulse);
         }
 
         private void Paint()

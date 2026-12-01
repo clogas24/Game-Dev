@@ -9,7 +9,8 @@ namespace GrowthSpurt
     /// Level overlay.
     /// Story: small run timer + section name (top right).
     /// Time Trial: big run timer (top centre), this run's splits as each section is finished (right), and a split
-    /// pop-up. Both: the finale alarm countdown, and the respawn fade (out, cause text, back in).
+    /// pop-up (alarm levels open with the level's name there). Both: the alarm countdown (Story finale or a Time Trial
+    /// alarm level), and the respawn fade (out, cause text, back in).
     /// </summary>
     public class LevelHUD : MonoBehaviour
     {
@@ -28,13 +29,23 @@ namespace GrowthSpurt
         [SerializeField, Min(0.5f)] private float splitPopupTime = 2.5f;
 
         private LevelManager _level;
-        private FinaleAlarm _alarm;
+        private AlarmBase _alarm;
         private RunTracker _tracker;
         private string _section = "";
         private readonly StringBuilder _splits = new StringBuilder();
 
         private float _fade, _fadeTarget, _fadeSpeed = 4f, _holdUntil;
         private float _popupUntil;
+        private Color _flashColor;
+        private float _flashT = 1f, _flashTime = 0.5f;
+
+        /// <summary>A quick full-screen colour flash (victory) that fades out.</summary>
+        public void Flash(Color color, float seconds)
+        {
+            _flashColor = color;
+            _flashTime = Mathf.Max(0.05f, seconds);
+            _flashT = 0f;
+        }
 
         /// <summary>True from a respawn request until the screen is clear again.</summary>
         public bool IsFading => _fade > 0.001f || _fadeTarget > 0f;
@@ -44,7 +55,7 @@ namespace GrowthSpurt
         private void Start()
         {
             _level = LevelManager.Instance;
-            _alarm = FindAnyObjectByType<FinaleAlarm>();
+            _alarm = FindAnyObjectByType<AlarmBase>();
             if (_level != null)
             {
                 _tracker = _level.GetComponent<RunTracker>();
@@ -66,6 +77,14 @@ namespace GrowthSpurt
                 if (tt) alarmText.rectTransform.anchoredPosition += new Vector2(0f, -120f); // below the big timer
             }
             if (causeText != null) causeText.alpha = 0f;
+
+            // Alarm levels open with their name where the split pop-up goes.
+            int alarm = GameSession.CurrentAlarm;
+            if (tt && alarm > 0 && splitPopup != null)
+            {
+                splitPopup.text = $"<size=60%>ALARM {alarm}</size>\n{GameSession.AlarmLevels[alarm - 1].Title}";
+                _popupUntil = Time.unscaledTime + splitPopupTime + 0.5f;
+            }
         }
 
         private void OnDestroy()
@@ -139,7 +158,7 @@ namespace GrowthSpurt
             {
                 if (_alarm != null && _alarm.IsRunning)
                 {
-                    bool urgent = _alarm.TimeLeft < 20f;
+                    bool urgent = _alarm.TimeLeft < _alarm.UrgentAt;
                     alarmText.text = $"ALARM  {FormatTime(_alarm.TimeLeft, false)}";
                     float a = urgent ? 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
                     alarmText.color = new Color(1f, 0.2f, 0.15f, a);
@@ -152,7 +171,14 @@ namespace GrowthSpurt
 
             if (Time.unscaledTime >= _holdUntil || _fadeTarget > _fade)
                 _fade = Mathf.MoveTowards(_fade, _fadeTarget, Time.unscaledDeltaTime * _fadeSpeed);
-            if (fade != null) fade.color = new Color(0f, 0f, 0f, _fade);
+            if (_flashT < 1f) _flashT = Mathf.Min(1f, _flashT + Time.unscaledDeltaTime / _flashTime);
+            if (fade != null)
+            {
+                if (_flashT < 1f && _fade <= 0.001f)
+                    fade.color = new Color(_flashColor.r, _flashColor.g, _flashColor.b, _flashColor.a * (1f - _flashT) * (1f - _flashT));
+                else
+                    fade.color = new Color(0f, 0f, 0f, _fade);
+            }
             if (causeText != null) causeText.alpha = _fade;
         }
 

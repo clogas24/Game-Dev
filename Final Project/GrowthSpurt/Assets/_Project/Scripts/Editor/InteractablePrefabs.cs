@@ -299,6 +299,7 @@ namespace GrowthSpurt.EditorTools
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            if (GSUI.Font != null) t.font = GSUI.Font;
             t.fontSize = fontSize;
             t.alignment = align;
             t.color = color;

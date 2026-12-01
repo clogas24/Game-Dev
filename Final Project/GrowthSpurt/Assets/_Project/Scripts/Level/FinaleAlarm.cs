@@ -8,7 +8,7 @@ namespace GrowthSpurt
     /// zero sends the player back to that checkpoint (which resets the finale and restarts the countdown).
     /// Put it on the finale LevelSection so a respawn resets it too.
     /// </summary>
-    public class FinaleAlarm : MonoBehaviour, IResettable
+    public class FinaleAlarm : AlarmBase, IResettable
     {
         public Checkpoint startCheckpoint;
         [Min(5f)] public float duration = 120f;
@@ -16,10 +16,28 @@ namespace GrowthSpurt
         public List<Renderer> beacons = new List<Renderer>();
         [Min(0f)] public float lightIntensity = 6f;
 
-        public bool IsRunning { get; private set; }
-        public float TimeLeft { get; private set; }
+        [Tooltip("Alarm lights turn into rotating red spotlights (degrees per second).")]
+        public float rotateSpeed = 220f;
 
-        private void Start() => SetLights(0f);
+        private AudioSource _siren;
+
+        private void Start()
+        {
+            // Rotating beacons: each alarm light becomes a spotlight sweeping around, tilted down.
+            for (int i = 0; i < alarmLights.Count; i++)
+            {
+                var l = alarmLights[i];
+                if (l == null) continue;
+                l.type = LightType.Spot;
+                l.spotAngle = 75f;
+                l.innerSpotAngle = 30f;
+                l.range = Mathf.Max(l.range, 22f);
+                l.transform.rotation = Quaternion.Euler(35f, i * 67f, 0f);
+            }
+            var assets = GSAssets.Instance;
+            if (assets != null) _siren = GameAudio.CreateLoop(assets.alarmSiren, transform, 0.22f, 0f); // 2D: heard everywhere
+            SetLights(0f);
+        }
 
         private void Update()
         {
@@ -30,6 +48,7 @@ namespace GrowthSpurt
                 {
                     IsRunning = false;
                     SetLights(0f);
+                    if (_siren != null) _siren.Stop();
                 }
                 return;
             }
@@ -42,6 +61,9 @@ namespace GrowthSpurt
 
             TimeLeft -= Time.deltaTime;
             SetLights(0.5f + 0.5f * Mathf.Sin(Time.time * 6f));
+            foreach (var l in alarmLights)
+                if (l != null) l.transform.Rotate(0f, rotateSpeed * Time.deltaTime, 0f, Space.World);
+            if (_siren != null) _siren.volume = TimeLeft < 20f ? 0.32f : 0.22f;
             if (TimeLeft <= 0f)
             {
                 level?.Respawn(RespawnReason.AlarmTimeout); // resets this section => ResetState restarts the countdown
@@ -53,6 +75,8 @@ namespace GrowthSpurt
         {
             TimeLeft = duration;
             IsRunning = true;
+            if (_siren != null && !_siren.isPlaying) _siren.Play();
+            GameAudio.PlayMusic(MusicTrack.Finale, 1f);
         }
 
         public void ResetState()
@@ -66,6 +90,7 @@ namespace GrowthSpurt
                 IsRunning = false;
                 TimeLeft = 0f;
                 SetLights(0f);
+                if (_siren != null) _siren.Stop();
             }
         }
 

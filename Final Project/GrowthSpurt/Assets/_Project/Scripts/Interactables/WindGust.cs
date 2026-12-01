@@ -42,6 +42,7 @@ namespace GrowthSpurt
         private float _cycleStart;
         private ParticleSystem _particles;
         private Renderer[] _lights;
+        private Phase _lastPhase = Phase.Calm;
 
         public float CycleLength => calmTime + warningTime + gustTime;
 
@@ -107,6 +108,13 @@ namespace GrowthSpurt
                 PhaseTimeLeft = gustTime - g;
             }
 
+            if (CurrentPhase != _lastPhase)
+            {
+                _lastPhase = CurrentPhase;
+                if (CurrentPhase == Phase.Warning) GameAudio.Play(Sfx.WindWarning, transform.position);
+                else if (CurrentPhase == Phase.Gust) GameAudio.Play(Sfx.WindGust, transform.position);
+            }
+
             float target = CurrentPhase == Phase.Gust ? 1f : 0f;
             if (CurrentPhase == Phase.Gust && PhaseTimeLeft < rampTime) target = PhaseTimeLeft / rampTime;
             Strength = Mathf.MoveTowards(Strength, target, Time.deltaTime / rampTime);
@@ -159,6 +167,7 @@ namespace GrowthSpurt
         {
             _cycleStart = Time.time;
             Strength = 0f;
+            _lastPhase = Phase.Calm;
         }
 
         private void OnDrawGizmos()

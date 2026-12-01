@@ -82,6 +82,12 @@ namespace GrowthSpurt
 
         public void Break(Vector3 push)
         {
+            if (!IsBroken)
+            {
+                Vector3 c = transform.position + Vector3.up * size.y * 0.5f;
+                GameAudio.Play(Sfx.WallSmash, c);
+                GSFX.Burst(c, new Color(0.85f, 0.6f, 0.35f), 50, 7f, 0.15f, push * 0.5f, size.x * 0.3f);
+            }
             if (IsBroken) return;
             IsBroken = true;
             _wallCollider.enabled = false;
