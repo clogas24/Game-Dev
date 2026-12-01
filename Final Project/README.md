@@ -64,7 +64,8 @@ Reach the **EXIT** at the end of the lab's eight sectors:
 
 ## Builds
 
-Windows, macOS and Linux builds are uploaded to Box (not committed to git).
+- **Windows:** **Tools > Growth Spurt > Build Windows** makes a release build in the repository's `builds/` folder: `builds/Growth Spurt Windows/GrowthSpurt.exe` and `builds/Growth Spurt Windows.zip`.
+- **Git:** `builds/` is in `.gitignore`; attach the zip to the GitHub Release (or upload it) instead of committing it.
 
 ## Playtest iterations
 

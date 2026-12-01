@@ -11,5 +11,14 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/L01_Escape.unity
     guid: 9aadb3b4704faec46a6e120147a5cc6b
+  - enabled: 1
+    path: Assets/_Project/Scenes/L02_Alarm1.unity
+    guid: f2d7ca9d931cb75478338ebc481c5de8
+  - enabled: 1
+    path: Assets/_Project/Scenes/L03_Alarm2.unity
+    guid: 863393871b6fed849b0af26cdb599dc2
+  - enabled: 1
+    path: Assets/_Project/Scenes/L04_Alarm3.unity
+    guid: f34e3638222bca84f96672ed82ab65e4
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
