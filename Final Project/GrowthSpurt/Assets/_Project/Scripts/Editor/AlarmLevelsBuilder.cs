@@ -712,8 +712,10 @@ namespace GrowthSpurt.EditorTools
         public const string LevelSelectName = "LevelSelect";
 
         /// <summary>
-        /// Opens MainMenu and changes only: the child "LevelSelect" under the MainMenu canvas (removed and made again)
-        /// and the MainMenu component's levelSelect / alarmButtons / levelSelectBack references. Saves the scene.
+        /// Opens MainMenu and changes only: the child "LevelSelect" under the MainMenu canvas (removed and made again),
+        /// the MainMenu component's levelSelect / alarmButtons / levelSelectBack references, and removes the old
+        /// Credits screen (the "Credits" panel under the canvas and the "Credits" button under "Main") if it's still
+        /// there. Saves the scene.
         /// </summary>
         public static void AddLevelSelectToMainMenu()
         {
@@ -730,9 +732,34 @@ namespace GrowthSpurt.EditorTools
                 return;
             }
             BuildLevelSelect(menu);
+            RemoveCreditsScreen(menu);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[Growth Spurt] MainMenu: level select (re)made under " + menu.name);
+        }
+
+        [MenuItem("Tools/Growth Spurt/Remove Credits Screen from MainMenu", priority = 52)]
+        public static void RemoveCreditsMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            AddLevelSelectToMainMenu();
+        }
+
+        /// <summary>The game has no Credits screen: removes the old panel and its menu button (both found by name).</summary>
+        private static void RemoveCreditsScreen(MainMenu menu)
+        {
+            var panel = menu.transform.Find("Credits");
+            if (panel != null)
+            {
+                Object.DestroyImmediate(panel.gameObject);
+                Debug.Log("[Growth Spurt] MainMenu: removed the Credits panel");
+            }
+            var button = menu.transform.Find("Main/Credits");
+            if (button != null)
+            {
+                Object.DestroyImmediate(button.gameObject);
+                Debug.Log("[Growth Spurt] MainMenu: removed the Credits button");
+            }
         }
 
         /// <summary>Makes the level select panel under the menu's canvas and wires it to the MainMenu component.</summary>

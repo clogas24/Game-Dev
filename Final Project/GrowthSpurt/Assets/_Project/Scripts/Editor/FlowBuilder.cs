@@ -21,7 +21,6 @@ namespace GrowthSpurt.EditorTools
     /// Section 3 (game flow, modes, onboarding).
     /// Tools > Growth Spurt > S3: Build Game Flow does everything below in order:
     ///   1. AudioMixer (Resources/GS_AudioMixer: Master > Music, SFX; MasterVolume / MusicVolume / SFXVolume exposed)
-    ///   2. Credits text asset (only if missing; you fill it in)
     ///   3. GS_LevelHUD prefab (rebuilt) and GS_GameUI prefab (intro, pause, settings, victory, prompts, hints)
     ///   4. MainMenu scene (asks before overwriting)
     ///   5. Targeted edits to L01_Escape (see ApplyLevelEdits: finds objects by name / component, never regenerates)
@@ -33,7 +32,6 @@ namespace GrowthSpurt.EditorTools
         public const string GameUiPrefabPath = GrowthSpurtSetup.PrefabsDir + "/GS_GameUI.prefab";
         public const string ResourcesDir = "Assets/_Project/Resources";
         public const string MixerPath = ResourcesDir + "/" + GameSettings.MixerResource + ".mixer";
-        public const string CreditsPath = "Assets/_Project/Data/Credits.txt";
 
         // =====================================================================
         // Menu items
@@ -75,7 +73,6 @@ namespace GrowthSpurt.EditorTools
         public static void BuildAll(bool buildMainMenu)
         {
             EnsureMixer();
-            EnsureCredits();
             InteractablePrefabs.BuildLevelHud(true);
             BuildGameUiPrefab();
             if (buildMainMenu || !File.Exists(MainMenuScenePath)) BuildMainMenuScene();
@@ -169,27 +166,6 @@ namespace GrowthSpurt.EditorTools
             foreach (string p in new[] { GameSettings.MasterParam, GameSettings.MusicParam, GameSettings.SfxParam })
                 if (!mixer.GetFloat(p, out _)) return false;
             return true;
-        }
-
-        // =====================================================================
-        // 2. Credits
-        // =====================================================================
-
-        public static TextAsset EnsureCredits()
-        {
-            if (!File.Exists(CreditsPath))
-            {
-                GrowthSpurtSetup.EnsureFolder(Path.GetDirectoryName(CreditsPath).Replace('\\', '/'));
-                File.WriteAllText(CreditsPath,
-                    "<b>GROWTH SPURT</b>\n\n" +
-                    "<color=#9FE8FF>Design, code and level design</color>\n[Your name]\n\n" +
-                    "<color=#9FE8FF>Made with</color>\nUnity 6 · Starter Assets: Third Person (Unity Technologies)\nCinemachine · TextMesh Pro\n\n" +
-                    "<color=#9FE8FF>Audio</color>\n[Added in S4]\n\n" +
-                    "<color=#9FE8FF>Playtesters</color>\n[Names]\n\n" +
-                    "<color=#9FE8FF>Thanks</color>\n[Names]\n");
-                AssetDatabase.ImportAsset(CreditsPath);
-            }
-            return AssetDatabase.LoadAssetAtPath<TextAsset>(CreditsPath);
         }
 
         // =====================================================================
@@ -381,7 +357,6 @@ namespace GrowthSpurt.EditorTools
 
         public static void BuildMainMenuScene()
         {
-            var credits = EnsureCredits();
             GrowthSpurtSetup.EnsureFolder(GrowthSpurtSetup.ScenesDir);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -451,7 +426,6 @@ namespace GrowthSpurt.EditorTools
             var story = GSUI.Button(main, "StoryMode", "Story Mode", -1f, 76f, 36f);
             var timeTrial = GSUI.Button(main, "TimeTrial", "Time Trial", -1f, 76f, 36f);
             var settingsButton = GSUI.Button(main, "Settings", "Settings", -1f, 76f, 36f);
-            var creditsButton = GSUI.Button(main, "Credits", "Credits", -1f, 76f, 36f);
             var quit = GSUI.Button(main, "Quit", "Quit", -1f, 76f, 36f);
             GSUI.SetRef(mainPanel, "firstSelected", story);
 
@@ -461,50 +435,12 @@ namespace GrowthSpurt.EditorTools
 
             var settings = BuildSettingsPanel(canvas.transform);
 
-            // Credits: scrollable (keys / stick / wheel) list read from Data/Credits.txt.
-            var creditsPanel = GSUI.Panel<UIPanel>(canvas.transform, "Credits", GSUI.DimColor);
-            var box = GSUI.Box(creditsPanel.transform, "Box", new Vector2(1100f, 860f), 16f, 44);
-            GSUI.Text(box, "Title", "CREDITS", 56f, TextAlignmentOptions.Center, GSUI.TextColor, 80f).fontStyle = FontStyles.Bold;
-            var scrollRt = GrowthSpurtSetup.NewUI("Scroll", box);
-            GSUI.Size(scrollRt.gameObject, -1f, 560f);
-            var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 40f;
-            var viewport = GSUI.Stretch("Viewport", scrollRt);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var content = GrowthSpurtSetup.NewUI("Content", viewport);
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            var cv = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            cv.childControlWidth = cv.childControlHeight = true;
-            cv.childForceExpandWidth = true;
-            cv.childForceExpandHeight = false;
-            cv.padding = new RectOffset(10, 10, 0, 20);
-            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var body = GSUI.Text(content, "Body", "", 27f, TextAlignmentOptions.Top, GSUI.TextColor);
-            body.lineSpacing = 8f;
-            scroll.viewport = viewport;
-            scroll.content = content;
-            var scrollHint = GSUI.Text(box, "ScrollHint", "Up / Down or mouse wheel to scroll", 22f, TextAlignmentOptions.Center, GSUI.MutedText, 34f);
-            var creditsBack = GSUI.Button(box, "Back", "Back", -1f, 70f);
-            GSUI.SetRef(creditsPanel, "firstSelected", creditsBack);
-            var scroller = creditsPanel.gameObject.AddComponent<CreditsScroller>();
-            GSUI.SetRef(scroller, "scroll", scroll);
-
             GSUI.SetRef(menu, "mainPanel", mainPanel);
             GSUI.SetRef(menu, "settings", settings);
-            GSUI.SetRef(menu, "credits", creditsPanel);
-            GSUI.SetRef(menu, "creditsBody", body);
-            GSUI.SetRef(menu, "creditsText", credits);
             GSUI.SetRef(menu, "story", story);
             GSUI.SetRef(menu, "timeTrial", timeTrial);
             GSUI.SetRef(menu, "settingsButton", settingsButton);
-            GSUI.SetRef(menu, "creditsButton", creditsButton);
             GSUI.SetRef(menu, "quit", quit);
-            GSUI.SetRef(menu, "creditsBack", creditsBack);
             GSUI.SetRef(menu, "cameraPivot", pivot);
             AlarmLevelsBuilder.BuildLevelSelect(menu); // S5: Time Trial level select (Alarm 1-3)
 

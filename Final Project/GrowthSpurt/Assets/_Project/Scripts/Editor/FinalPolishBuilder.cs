@@ -64,7 +64,7 @@ namespace GrowthSpurt.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             bool menu = !File.Exists(FlowBuilder.MainMenuScenePath) ||
                         EditorUtility.DisplayDialog("Rebuild MainMenu?",
-                            "S4 restyles the main menu (title, robot, lab backdrop, scrollable credits). Rebuild MainMenu.unity from code? " +
+                            "S4 restyles the main menu (title, robot, lab backdrop). Rebuild MainMenu.unity from code? " +
                             "Hand edits in MainMenu would be lost.\n\nL01_Escape is never rebuilt: it only gets targeted edits.", "Rebuild", "Keep");
             BuildAll(menu);
         }
@@ -90,7 +90,6 @@ namespace GrowthSpurt.EditorTools
             FlowBuilder.EnsureMixer();
             EnsureAssetsRegistry();
             EnsurePostProfile();
-            WriteCredits();
 
             GrowthSpurtSetup.BuildPlayerPrefab();
             RestyleSizeHud();
@@ -450,54 +449,6 @@ namespace GrowthSpurt.EditorTools
             data.antialiasingQuality = AntialiasingQuality.Medium;
             EditorUtility.SetDirty(data);
         }
-
-        // =====================================================================
-        // Credits
-        // =====================================================================
-
-        private static void WriteCredits()
-        {
-            // Keep whatever the user already wrote for their own name/testers; only the asset list is generated.
-            string path = FlowBuilder.CreditsPath;
-            string existing = File.Exists(path) ? File.ReadAllText(path) : "";
-            string you = ExtractLine(existing, "Design, code and level design", "[Your name]");
-            string testers = ExtractLine(existing, "Playtesters", "[Names]");
-            string thanks = ExtractLine(existing, "Thanks", "[Names]");
-            File.WriteAllText(path, CreditsText(you, testers, thanks));
-            AssetDatabase.ImportAsset(path);
-        }
-
-        private static string ExtractLine(string text, string header, string fallback)
-        {
-            int i = text.IndexOf(header + "</color>", System.StringComparison.Ordinal);
-            if (i < 0) return fallback;
-            int start = text.IndexOf('\n', i) + 1;
-            int end = text.IndexOf("\n\n", start, System.StringComparison.Ordinal);
-            if (start <= 0) return fallback;
-            string line = (end < 0 ? text.Substring(start) : text.Substring(start, end - start)).Trim();
-            return string.IsNullOrEmpty(line) ? fallback : line;
-        }
-
-        public static string CreditsText(string you, string testers, string thanks) =>
-            "<size=140%><b>GROWTH SPURT</b></size>\n\n" +
-            "<color=#9FE8FF>Design, code and level design</color>\n" + you + "\n\n" +
-            "<color=#9FE8FF>Original sound effects, textures, icon and UI art</color>\n" +
-            "Made for this game (Tools/generate_s4_assets.py)\n\n" +
-            "<color=#9FE8FF>Character and controller</color>\n" +
-            "Starter Assets: Third Person (Unity Technologies)\n<size=75%>Unity Asset Store, Standard Unity Asset Store EULA</size>\n\n" +
-            "<color=#9FE8FF>Sound effects</color>\n" +
-            "Impact Sounds, Sci-Fi Sounds, Interface Sounds, UI Audio by Kenney\n<size=75%>kenney.nl · CC0 1.0 (public domain)</size>\n\n" +
-            "<color=#9FE8FF>Music</color>\n" +
-            "\"Loading Screen Loop\" by HaelDB\n<size=75%>opengameart.org/content/loading-screen-loop · CC0 1.0</size>\n" +
-            "\"Net Infiltration\" by vitalezzz\n<size=75%>opengameart.org/content/net-infiltration · CC0 1.0</size>\n" +
-            "\"Brute Force\" by vitalezzz\n<size=75%>opengameart.org/content/brute-force · CC0 1.0</size>\n\n" +
-            "<color=#9FE8FF>Fonts</color>\n" +
-            "Kenney Future, Kenney Future Narrow by Kenney\n<size=75%>kenney.nl · CC0 1.0</size>\n" +
-            "Liberation Sans (TextMesh Pro default)\n<size=75%>SIL Open Font License 1.1</size>\n\n" +
-            "<color=#9FE8FF>Made with</color>\n" +
-            "Unity 6 · Universal Render Pipeline · Input System · Cinemachine · TextMesh Pro\n\n" +
-            "<color=#9FE8FF>Playtesters</color>\n" + testers + "\n\n" +
-            "<color=#9FE8FF>Thanks</color>\n" + thanks + "\n";
 
         // =====================================================================
         // 6. Prefabs

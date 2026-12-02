@@ -5,24 +5,18 @@ using UnityEngine.UI;
 namespace GrowthSpurt
 {
     /// <summary>
-    /// Main menu: Story Mode, Time Trial, Settings, Credits, Quit. Keyboard, mouse and gamepad (Esc / B = Back).
+    /// Main menu: Story Mode, Time Trial, Settings, Quit. Keyboard, mouse and gamepad (Esc / B = Back).
     /// Time Trial opens the level select (Alarm 1-3, all available; nothing is saved, so no locks or best times).
-    /// Credits are read from a TextAsset so they can be filled in without touching the scene.
     /// </summary>
     public class MainMenu : MonoBehaviour
     {
         [SerializeField] private UIPanel mainPanel;
         [SerializeField] private SettingsPanel settings;
-        [SerializeField] private UIPanel credits;
-        [SerializeField] private TMP_Text creditsBody;
-        [SerializeField] private TextAsset creditsText;
 
         [SerializeField] private Button story;
         [SerializeField] private Button timeTrial;
         [SerializeField] private Button settingsButton;
-        [SerializeField] private Button creditsButton;
         [SerializeField] private Button quit;
-        [SerializeField] private Button creditsBack;
 
         [Header("Time Trial level select")]
         [SerializeField] private UIPanel levelSelect;
@@ -49,9 +43,7 @@ namespace GrowthSpurt
             }
             Bind(levelSelectBack, BackToMain);
             Bind(settingsButton, OpenSettings);
-            Bind(creditsButton, OpenCredits);
             Bind(quit, Quit);
-            Bind(creditsBack, BackToMain);
             if (settings != null) settings.Closed += BackToMain;
         }
 
@@ -60,10 +52,7 @@ namespace GrowthSpurt
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             GameSettings.ApplyAll();
-            if (creditsBody != null)
-                creditsBody.text = creditsText != null ? creditsText.text : "Credits coming soon.";
             if (settings != null && settings.IsOpen) settings.Hide();
-            if (credits != null && credits.IsOpen) credits.Hide();
             if (levelSelect != null && levelSelect.IsOpen) levelSelect.Hide();
             LabelAlarmButtons();
             if (GameSession.ConsumeOpenLevelSelect() && levelSelect != null) OpenLevelSelect();
@@ -78,7 +67,6 @@ namespace GrowthSpurt
 
             if (!UIPanel.CancelPressed()) return;
             if (settings != null && settings.IsOpen) settings.Close();
-            else if (credits != null && credits.IsOpen) BackToMain();
             else if (levelSelect != null && levelSelect.IsOpen) BackToMain();
         }
 
@@ -113,16 +101,9 @@ namespace GrowthSpurt
             settings.Show();
         }
 
-        public void OpenCredits()
-        {
-            mainPanel.Hide();
-            credits.Show();
-        }
-
         private void BackToMain()
         {
             if (levelSelect != null && levelSelect.IsOpen) levelSelect.Hide();
-            if (credits != null && credits.IsOpen) credits.Hide();
             if (settings != null && settings.IsOpen) settings.Hide();
             mainPanel.Show();
         }

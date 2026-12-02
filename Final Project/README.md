@@ -41,7 +41,6 @@ Reach the **EXIT** at the end of the lab's eight sectors:
   - the victory screen offers Play Again, Next Alarm (or Level Select after Alarm 3) and Main Menu.
 - **Pause menu:** Resume, Restart from Checkpoint, Restart Level, Settings, Main Menu.
 - **Settings:** volume (master, music, SFX), mouse sensitivity, invert Y, fullscreen. These are the only things the game saves; nothing about runs or times is stored.
-- **Credits:** in-game, from `GrowthSpurt/Assets/_Project/Data/Credits.txt` (every third-party asset, author, URL and license).
 
 ## Layout
 
@@ -64,8 +63,11 @@ Reach the **EXIT** at the end of the lab's eight sectors:
 
 ## Builds
 
-- **Windows:** **Tools > Growth Spurt > Build Windows** makes a release build in the repository's `builds/` folder: `builds/Growth Spurt Windows/GrowthSpurt.exe` and `builds/Growth Spurt Windows.zip`.
-- **Git:** `builds/` is in `.gitignore`; attach the zip to the GitHub Release (or upload it) instead of committing it.
+- **Making them:** **Tools > Growth Spurt > Build All Platforms** makes release builds for Windows, macOS (Intel + Apple Silicon) and Linux in the repository's `builds/` folder, each with a zip:
+  - `builds/Growth Spurt Windows.zip` (`GrowthSpurt.exe`)
+  - `builds/Growth Spurt Mac.zip` (`GrowthSpurt.app`)
+  - `builds/Growth Spurt Linux.zip` (`GrowthSpurt.x86_64`)
+- **Where they go:** the zips are uploaded to Box as the final release. `builds/` is in `.gitignore`, so they aren't committed.
 
 ## Playtest iterations
 
@@ -78,4 +80,4 @@ Each playtest round is tagged in git. The changes made after each round, and why
 - Fonts: Kenney Future (CC0).
 - Music: "Loading Screen Loop" by HaelDB, and "Net Infiltration" and "Brute Force" by vitalezzz (all CC0, OpenGameArt).
 - Everything else was made for this game.
-- Full list: `GrowthSpurt/Assets/_Project/Data/Credits.txt` and the in-game Credits screen.
+- Full list with URLs and licenses: section 8 of `docs/GameScript.md`; the license files sit next to the assets.

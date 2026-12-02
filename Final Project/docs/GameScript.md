@@ -141,7 +141,7 @@ All sound goes through the AudioMixer (Master > Music, SFX), so the Settings sli
 
 | Mode | How you get there | What happens | Ways out |
 |---|---|---|---|
-| **Main Menu** | Starting the game, or "Main Menu" from Pause or Victory | Title, then the buttons Story Mode, Time Trial, Settings, Credits and Quit. Behind them is a lab where the K-7 robot cycles Small → Normal → Big on a pedestal. The menu music plays and the cursor is shown. | Story Mode → Intro; Time Trial → Level Select; Settings; Credits; Quit |
+| **Main Menu** | Starting the game, or "Main Menu" from Pause or Victory | Title, then the buttons Story Mode, Time Trial, Settings and Quit. Behind them is a lab where the K-7 robot cycles Small → Normal → Big on a pedestal. The menu music plays and the cursor is shown. | Story Mode → Intro; Time Trial → Level Select; Settings; Quit |
 | **Intro** (Story only) | Story Mode from the menu | Four lines fade in on a black card. Test robot Unit K-7 powers up in Test Bay 7 with an experimental size-shift core, can change size at will, and must escape before the lab's lockdown seals the doors. Time is stopped. | Any key or button skips it → Story |
 | **Story** | After the intro | The level, with a small run timer and the section name. Contextual prompts teach each action in Sections 1–3. Adaptive hints appear in Sections 4–7 after repeated failures. | Esc → Pause; death → Respawn; exit → Victory |
 | **Level Select** (Time Trial) | Time Trial on the menu, Time Trial on the Story victory screen, or Level Select after Alarm 3 | Three buttons: Alarm 1 LOCKDOWN (easy), Alarm 2 CONTAINMENT BREACH (medium), Alarm 3 MELTDOWN (hard), each with a one-line description. All three can be picked from the start: nothing is saved, so nothing is locked. | An alarm → Time Trial; Back / Esc / B → Main Menu |
@@ -150,7 +150,6 @@ All sound goes through the AudioMixer (Master > Music, SFX), so the Settings sli
 | **Settings** | From the Main Menu or Pause | Master, Music and SFX volume (an AudioMixer with exposed parameters), mouse sensitivity (0.25–3×), invert Y, fullscreen. Changes apply immediately and are saved. | Back / Esc / B → where you came from |
 | **Respawn / Fail** | Falling, the alarm running out, or Restart from Checkpoint | Fade out with the cause, section reset, teleport to the checkpoint, camera facing reset, fade in. | Back to play |
 | **Victory** | Reaching the EXIT | "ESCAPED" in Story, or "CLEARED · ALARM n" in Time Trial, plus this run's total time, deaths and size switches. | Play Again (same level, no intro); the middle button: Time Trial (from Story, opens the Level Select), Next Alarm (from Alarm 1 and 2), Level Select (from Alarm 3); Main Menu |
-| **Credits** | From the Main Menu | A scrollable list (Up/Down, stick or mouse wheel) read from `Data/Credits.txt`: every third-party asset with author, URL and license. | Back / Esc / B → Main Menu |
 | **Scene transitions** | Any change between menu and level | Fade to black, the next scene loads in the background ("LOADING" shows if it takes a moment), then fade in. The music crossfades: menu → level → finale in Story, menu → alarm music in Time Trial. | Automatic |
 
 ---
@@ -340,7 +339,7 @@ Branches and tags so far (from git): `p4/s1-player`, `p4/s2-level`, `p4/s3-flow`
 
 ## 8. Credits and copyright
 
-Every asset that wasn't made for this game is listed with author, URL and license in `Assets/_Project/Data/Credits.txt`, which is shown on the in-game Credits screen. The license files are kept next to the assets (`Audio/ThirdParty/*/License.txt`, `Audio/Music/LICENSES.txt`, `Art/Fonts/Kenney_Fonts/License.txt`).
+Every asset that wasn't made for this game is listed below with author, URL and license. The license files are kept next to the assets (`Audio/ThirdParty/*/License.txt`, `Audio/Music/LICENSES.txt`, `Art/Fonts/Kenney_Fonts/License.txt`).
 
 | Asset | Author | License | Source |
 |---|---|---|---|
